@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Recording & encoding work outputs
+rec_work/
+measure/
+*.wav
+*.mp4
+*.mov
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
