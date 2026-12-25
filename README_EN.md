@@ -46,11 +46,15 @@ and install Python dependencies from requirements.txt. Then tell me how to trigg
    *(If using **Code → Download ZIP**, rename the extracted folder from `jianying-nomember-export-main` to `jianying-nomember-export`.)*
 2. Place the folder inside your AI client's skills directory:
 
-| Client | Windows Path | macOS / Linux Path |
+| Client | Windows Path / Import Method | macOS / Linux Path / Import Method |
 | --- | --- | --- |
+| **Doubao / Doubao Work (豆包工作)** | UI Import (recommended): `插件·技能·伙伴 → 技能 → + 添加 → 上传技能` (select the ZIP or folder directly). Manual workspace path: `%LOCALAPPDATA%\Doubao\User Data\<profile>\.doubao\agent_mode\workspace\.user_skills\jianying-nomember-export` | Same UI Import. Manual path (Doubao Work): `~/Library/Application Support/DoubaoWork/<profile>/.doubaowork/agent_mode/workspace/.user_skills/jianying-nomember-export` |
+| **WorkBuddy** | `%USERPROFILE%\.workbuddy\skills\jianying-nomember-export` | `~/.workbuddy/skills/jianying-nomember-export` |
 | **TRAE CN** | `%USERPROFILE%\.trae-cn\skills\` | `~/.trae-cn/skills/` |
 | **TRAE** | `%USERPROFILE%\.trae\skills\` | `~/.trae/skills/` |
 | **Claude Code** | `%USERPROFILE%\.claude\skills\` | `~/.claude/skills/` |
+
+> **Doubao / WorkBuddy Execution Notes**: In Doubao, create a **Work Task (工作任务)** with **Local Computer (本地电脑)** mode (normal chat or cloud-VM mode cannot control your local Jianying app), and optionally trigger via `/` or `@` in the input box. In WorkBuddy, run the task on your **local machine** and allow terminal command permissions when prompted.
 
 3. Or clone via Git and install Python deps (`numpy`, `Pillow`):
 
