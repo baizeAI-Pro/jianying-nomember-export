@@ -325,7 +325,20 @@ python evals/run_eval.py --out-dir eval-results/local --repeat 3
 
 CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 `windows-latest`、`macos-15`（固定 GA 稳定版 Apple Silicon 镜像）、`ubuntu-latest` 三平台矩阵上自动执行全部测试与评估，报告摘要写入 GitHub Actions Job Summary，原始报告上传为 Actions Artifacts。
 
-> 本机（Windows 10 + Python 3.11 + FFmpeg 9.0）实测评估结果：**100.0 / 100 通过**，3 轮重复端到端测试音画偏差均为 **0.0 ms**（相关系数 **0.9998**）、时长误差 **0.0 ms**、成功率 **100%**、工作区零文件泄漏（单次完整 E2E 含素材构造约 12s）。macOS 与 Linux 的最新实机 CI 结果请以仓库顶部动态 CI Badge 和 GitHub Actions 记录为准。
+### 3. 已验证的跨平台实测结果
+
+以下评估分数与指标来自 GitHub Actions 真实托管 runner 的实测（Workflow Run [`51761525697`](https://github.com/baizeAI-Pro/jianying-nomember-export/actions/runs/51761525697)，每平台 `--repeat 3`）：
+
+| 平台（Runner） | 评估总分 | 单元测试 + 真实 FFmpeg E2E | 音画同步偏差（均值/最大） | 时长误差 | 单次完整 E2E 平均耗时 | 相关系数 | 评估结果 |
+| --- | ---: | --- | --- | ---: | ---: | ---: | --- |
+| **Windows**（`windows-latest` x64） | **100.0 / 100** | ✅ 通过 | **0.0 ms / 0.0 ms** | 0.0 ms | **3.71 s** | 1.0000 | ✅ 通过 |
+| **macOS**（`macos-15` Apple Silicon arm64） | **100.0 / 100** | ✅ 通过 + `swiftc -O` Swift 6.1 原生录音器编译通过 | **0.0 ms / 0.0 ms** | 0.0 ms | **2.98 s** | 1.0000 | ✅ 通过 |
+| **Linux**（`ubuntu-latest` x64） | **100.0 / 100** | ✅ 通过 + **真实桌面栈采集冒烟通过** | **0.0 ms / 0.0 ms** | 0.0 ms | **4.37 s** | 0.9998 | ✅ 通过 |
+
+补充说明：
+- Linux 桌面栈冒烟在真实 `Xvfb (1600×1000) + Openbox + PulseAudio` 环境下用 `ffplay` 全屏播放窗口完成了一次完整实机采集：录屏像素标准差 **69.34**（非纯黑画面），Pulse monitor 回环录音 RMS **-13.15 dB**（非静音数字原声），全屏窗口几何校验与自动启动播放均工作正常。
+- macOS CI 在真实 Apple Silicon Mac 上验证了 SCK 原生音频录音器编译、跨平台采集命令构造与模拟 dry-run、真实 FFmpeg 测量对齐与中文胶囊导出全链路。在物理 Mac 上录制剪映界面仍需按本文第六节授予**屏幕录制与系统录音**、**辅助功能**两项权限。
+- 本机（Windows 10 本地环境，含素材构建开销）3 轮 E2E 评估同样取得 **100.0 / 100**、同步偏差 **0.0 ms**。三平台最新运行状态可随时查看 README 顶部的动态 CI 徽章。
 
 ---
 
