@@ -114,7 +114,7 @@
 - **分辨率回退永不硬卡**：不支持 2560×1600、macOS Retina 原生保持、或 Linux Wayland 无 xrandr 时，统一返回退出码 0 和 `fallback_used: true` + 真实 `actual.width/height`，原始分辨率状态文件绝不重复覆盖。
 - **数字级音质与双模式音画对齐**：WASAPI / ScreenCaptureKit / PulseAudio monitor 都是纯数字信号，无环境底噪。健康音频分别按画面与声音内容起点对齐；异常音频自动剔除零块或做参考互相关锚定。
 - **美观克制的「留白文字」字幕与跨平台字体**：内置圆角胶囊 + 金色标签、淡入淡出与 `--auto-place` 自动避字；自动适配 Windows 雅黑、macOS 苹方、Linux Noto Sans CJK。
-- **自带可量化的任务质量评估与三平台 CI**：`evals/run_eval.py` 以 100 分制五维模型 + 关键门禁 + 多轮真实 FFmpeg 端到端互相关实测打分；GitHub Actions 在 `windows-latest`、`macos-latest`、`ubuntu-latest` 三系统上自动执行。
+- **自带可量化的任务质量评估与三平台 CI**：`evals/run_eval.py` 以 100 分制五维模型 + 关键门禁 + 多轮真实 FFmpeg 端到端互相关实测打分；GitHub Actions 在 `windows-latest`、`macos-15`、`ubuntu-latest` 三系统上自动执行。
 
 ---
 
@@ -299,7 +299,7 @@ python scripts/overlay_and_export.py \
 | **单元测试（跨平台模拟矩阵）** | `tests/test_platform_io.py`、`test_switch_resolution.py`、`test_record_audio.py`、`test_record_preview_cross.py` | `avfoundation` / `xrandr` / `pactl` / `wmctrl` / `displayplacer` 真实格式解析；Linux/macOS 分辨率切换与失败自动回退、原状态防覆盖；录音命令构造与真实子进程 `started` 超时强杀（验证无孤儿进程）；非全屏窗口**拒绝启动录制**防废片；模拟 macOS/Linux 全流程编排**零 PowerShell 调用** |
 | **真实 FFmpeg 端到端测试** | `tests/test_e2e_pipeline.py` | 用 `testsrc2` + `color overlay` 构造带信箱灰边、左上角白鼠标块、2.0s 起播与 3.2s 音频延迟的真实屏幕录像 `screen.mp4` 与延迟回环 `loopback.wav` → 运行真实 `analyze_recording.py` + 中文胶囊 `overlay_and_export.py` → 校验输出分辨率/帧率/时长、volumedetect 电平、裁剪去鼠标效果，并用 FFT 互相关实测成片音画同步误差与内容相关系数 |
 | **Linux 真实桌面栈冒烟测试** | `tests/linux_desktop_smoke.py`（CI 自动在 Ubuntu 上跑） | 在 CI 的真实 `Xvfb + Openbox 窗口管理器 + PulseAudio null-sink` 桌面环境中，用 `ffplay` 打开全屏预览窗口、`ffmpeg` 向默认输出播放系统音频，然后调用未打桩的 `record_preview_cross.py`（内部真实 `wmctrl` 找全屏窗口、真实 `x11grab` 录屏、真实 `record_audio.py` Pulse monitor 录音），校验录屏画面非黑且回环录音非全零（RMS > -50 dB） |
-| **macOS 工具链真机编译验证** | CI `macos-latest` 步骤 | 在真实 macOS Apple Silicon runner 上用系统 `swiftc -O` 完整编译 `scripts/macos_sck_audio.swift` 并校验产物可执行，确保 Swift 源码语法、ScreenCaptureKit/AudioToolbox API 调用在 macOS 上可构建 |
+| **macOS 工具链真机编译验证** | CI `macos-15` 步骤 | 在真实 macOS Apple Silicon runner 上用系统 `swiftc -O` 完整编译 `scripts/macos_sck_audio.swift` 并校验产物可执行，确保 Swift 源码语法、ScreenCaptureKit/AudioToolbox API 调用在 macOS 上可构建 |
 
 ### 2. 任务评估模型（`evals/run_eval.py`）
 
@@ -323,7 +323,7 @@ python -m unittest discover -s tests -v
 python evals/run_eval.py --out-dir eval-results/local --repeat 3
 ```
 
-CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 `windows-latest`、`macos-latest`、`ubuntu-latest` 三平台矩阵上自动执行全部测试与评估，报告摘要写入 GitHub Actions Job Summary，原始报告上传为 Actions Artifacts。
+CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 `windows-latest`、`macos-15`（固定 GA 稳定版 Apple Silicon 镜像）、`ubuntu-latest` 三平台矩阵上自动执行全部测试与评估，报告摘要写入 GitHub Actions Job Summary，原始报告上传为 Actions Artifacts。
 
 > 本机（Windows 10 + Python 3.11 + FFmpeg 9.0）实测评估结果：**100.0 / 100 通过**，3 轮重复端到端测试音画偏差均为 **0.0 ms**（相关系数 **0.9998**）、时长误差 **0.0 ms**、成功率 **100%**、工作区零文件泄漏（单次完整 E2E 含素材构造约 12s）。macOS 与 Linux 的最新实机 CI 结果请以仓库顶部动态 CI Badge 和 GitHub Actions 记录为准。
 

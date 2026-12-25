@@ -238,12 +238,15 @@ def get_display_info(os_override=None, runner=None):
             return {"width": int(m.group(1)) if m else 0, "height": int(m.group(2)) if m else 0, "backend": "system_profiler"}
         except OSError:
             return {"width": 0, "height": 0, "backend": "unavailable-dry-run"}
-    # linux
+    # linux：xrandr 与 xdpyinfo 各自独立兜底，避免缺其中一个工具时跳过另一个
     try:
         p = run(["xrandr", "--query"])
         xr = parse_xrandr_query(p.stdout or "")
         if xr["width"]:
             return {"width": xr["width"], "height": xr["height"], "backend": "xrandr"}
+    except OSError:
+        pass
+    try:
         p = run(["xdpyinfo"])
         m = re.search(r"dimensions:\s*(\d+)x(\d+)\s*pixels", p.stdout or "")
         if m:

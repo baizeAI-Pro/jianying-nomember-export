@@ -45,9 +45,15 @@ def _query_current(os_name, run):
         info = get_display_info(os_override="macos", runner=run)
         return {"width": info["width"], "height": info["height"], "freq": 60}
     if os_name == "linux":
-        p = run(["xrandr", "--query"])
-        xr = parse_xrandr_query(p.stdout or "")
-        return {"width": xr["width"], "height": xr["height"], "freq": 60, "output": xr["output"], "modes": xr["modes"]}
+        try:
+            p = run(["xrandr", "--query"])
+            xr = parse_xrandr_query(p.stdout or "")
+        except OSError:
+            xr = {"width": 0, "height": 0, "output": None, "modes": []}
+        if xr["width"]:
+            return {"width": xr["width"], "height": xr["height"], "freq": 60, "output": xr["output"], "modes": xr["modes"]}
+        info = get_display_info(os_override="linux", runner=run)
+        return {"width": info["width"], "height": info["height"], "freq": 60, "output": None, "modes": []}
     info = get_display_info(os_override="windows", runner=run)
     return {"width": info["width"], "height": info["height"], "freq": 60}
 

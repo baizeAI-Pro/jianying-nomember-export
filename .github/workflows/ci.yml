@@ -24,8 +24,8 @@ jobs:
           - os: windows-latest
             label: windows-latest (x64)
             platform_id: windows
-          - os: macos-latest
-            label: macos-latest (Apple Silicon arm64)
+          - os: macos-15
+            label: macos-15 (Apple Silicon arm64)
             platform_id: macos
           - os: ubuntu-latest
             label: ubuntu-latest (x64 Linux)
@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg pulseaudio-utils pulseaudio xvfb openbox wmctrl xdotool x11-utils fonts-noto-cjk fonts-dejavu-core
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg pulseaudio-utils pulseaudio xvfb openbox wmctrl xdotool x11-utils x11-xserver-utils fonts-noto-cjk fonts-dejavu-core
           ffmpeg -hide_banner -devices 2>&1 | grep -E "x11grab|pulse" || true
 
       - name: Ensure FFmpeg (macOS)
