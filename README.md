@@ -26,30 +26,35 @@
 
 > **为什么不用普通录屏软件？** 普通录屏画质压缩、字糊，麦克风外录混进键盘声，录完音画还不同步。本技能采集的是**显卡输出的原画全屏预览**和**操作系统的纯数字音频信号**（WASAPI / ScreenCaptureKit / PulseAudio），再按**内容起点精确对齐音画**后用 `libx264 CRF 16 + AAC 256k` 封装——零环境底噪，实测音画偏差 **0 ms**。
 >
-> 这是一个给 AI 编程助手（TRAE、Claude Code 等）安装的技能包（Agent Skill），不是修改剪映的破解补丁，**安全可靠、不碰客户端文件**。
+> 这是一个给 AI 助手（**TRAE、豆包工作（Doubao Work）、WorkBuddy、Claude Code** 等）安装的技能包（Agent Skill），不是修改剪映的破解补丁，**安全可靠、不碰客户端文件**。
 
 ---
 
 ## 30 秒快速上手（任选一种安装方式）
 
-### 方式 A：让 AI 一句话帮你装（最省事，推荐）
+本技能已适配 **TRAE（国内/国际版）、豆包（豆包工作）、WorkBuddy、Claude Code** 等主流客户端。
 
-直接复制下面这段话发给你的 AI 编程助手（TRAE / Claude Code）：
+### 方式 A：让 AI 一句话帮你装（TRAE / WorkBuddy / Claude Code 推荐）
+
+直接复制下面这段话发给你的 AI 客户端（**豆包用户请用下方方式 B 界面「上传技能」，更直观省事**）：
 
 ```text
 请帮我安装这个开源技能：https://github.com/baizeAI-Pro/jianying-nomember-export
-把它克隆到当前 AI 客户端的用户级 skills 目录（目录名保持为 jianying-nomember-export），
+把它安装到当前客户端的用户级 skills 目录（目录名保持为 jianying-nomember-export；
+如果是 WorkBuddy，请放到 ~/.workbuddy/skills/jianying-nomember-export，Windows 为 %USERPROFILE%\.workbuddy\skills\jianying-nomember-export），
 并按 requirements.txt 安装好 Python 依赖。装好后告诉我触发方法。
 ```
 
-### 方式 B：下载压缩包 / Git 命令手动安装
+### 方式 B：下载压缩包 / 上传技能 / Git 手动安装
 
-1. **下载即用包**：前往 [**Releases 最新版**](https://github.com/baizeAI-Pro/jianying-nomember-export/releases/latest) 下载 `jianying-nomember-export-v*.zip`，解压后得到一个名为 `jianying-nomember-export` 的文件夹。
-   （也可以点右上角 **Code → Download ZIP**，但解压后请把文件夹重命名为 `jianying-nomember-export`，确保 `SKILL.md` 就在该文件夹根目录下。）
-2. 把整个文件夹放进你 AI 客户端的技能目录：
+1. **下载即用包**：前往 [**Releases 最新版**](https://github.com/baizeAI-Pro/jianying-nomember-export/releases/latest) 下载 `jianying-nomember-export-v*.zip`（或点右上角 **Code → Download ZIP** 后解压重命名为 `jianying-nomember-export`）。
+   - 如果通过**界面「上传技能」安装（豆包推荐）**：直接上传刚下载的 ZIP 或解压出的技能文件夹即可，无需手动解压改名。
+2. 按你的客户端选择放置目录或导入方式：
 
-| AI 客户端 | Windows 放置路径 | macOS / Linux 放置路径 |
+| AI 客户端 | Windows 放置路径 / 导入方式 | macOS / Linux 放置路径 / 导入方式 |
 | --- | --- | --- |
+| **豆包（豆包工作）** | **界面导入（推荐）**：`插件·技能·伙伴 → 技能 → 右上角「+ 添加」→ 上传技能`，直接选刚下载的 ZIP 或文件夹。<br>也可手动放入：见下方「豆包专属说明」 | **界面导入（推荐）**：同左操作路径。<br>也可手动放入：见下方「豆包专属说明」 |
+| **WorkBuddy** | `%USERPROFILE%\.workbuddy\skills\jianying-nomember-export` | `~/.workbuddy/skills/jianying-nomember-export` |
 | **TRAE CN（国内版）** | `%USERPROFILE%\.trae-cn\skills\` | `~/.trae-cn/skills/` |
 | **TRAE（国际版）** | `%USERPROFILE%\.trae\skills\` | `~/.trae/skills/` |
 | **Claude Code** | `%USERPROFILE%\.claude\skills\` | `~/.claude/skills/` |
@@ -57,28 +62,55 @@
 3. **一键 Git 克隆命令（任选对应你客户端的一条）**：
 
 ```powershell
-# Windows PowerShell（TRAE CN 示例；Claude Code 把 .trae-cn 换成 .claude）
-git clone https://github.com/baizeAI-Pro/jianying-nomember-export.git "$env:USERPROFILE\.trae-cn\skills\jianying-nomember-export"
+# Windows PowerShell：WorkBuddy 示例
+git clone https://github.com/baizeAI-Pro/jianying-nomember-export.git "$env:USERPROFILE\.workbuddy\skills\jianying-nomember-export"
+# TRAE CN 示例（把 .workbuddy 换成 .trae-cn 即可）：
+# git clone https://github.com/baizeAI-Pro/jianying-nomember-export.git "$env:USERPROFILE\.trae-cn\skills\jianying-nomember-export"
 ```
 
 ```bash
-# macOS / Linux（Claude Code 示例；TRAE CN 把 .claude 换成 .trae-cn）
-git clone https://github.com/baizeAI-Pro/jianying-nomember-export.git ~/.claude/skills/jianying-nomember-export
+# macOS / Linux：WorkBuddy 示例（TRAE CN 换成 ~/.trae-cn/skills/，Claude Code 换成 ~/.claude/skills/）
+git clone https://github.com/baizeAI-Pro/jianying-nomember-export.git ~/.workbuddy/skills/jianying-nomember-export
 ```
 
-4. 安装 Python 依赖（`numpy`、`Pillow`）并**新开一个 AI 会话**让它识别新技能：
+4. 安装 Python 依赖（`numpy`、`Pillow`）并**新开一个任务/会话**让它识别新技能（豆包界面导入的用户可跳过手动 pip，首次调用时豆包会自动执行依赖自检）：
 
 ```bash
 pip install numpy Pillow
 ```
 
+<details>
+<summary><b>豆包专属说明：上传技能步骤 + 手动 .user_skills 目录位置</b></summary>
+
+**界面「上传技能」（官方推荐，跨 Windows / Mac 通用）**：
+1. 打开豆包客户端，左侧点 **插件·技能·伙伴** → 切到 **技能** 页 → 右上角 **+ 添加** → **上传技能**。
+2. 选中从 Releases 下载的 `jianying-nomember-export-v*.zip`（或解压后的 `jianying-nomember-export` 文件夹），其根目录已包含符合规范的 `SKILL.md`。
+3. 上传完成后如需修改可在「技能 → 管理」中查看、替换或删除。
+
+**手动放入豆包工作区 `.user_skills` 目录（备选）**：
+目录只有在「**豆包工作**」模式选择「**本地电脑**」并**至少跑过一次本地任务**后才会生成（`<profile>` 为本机用户配置名，常见为 `Default` 或 `Profile 1`）：
+- 独立「豆包工作」客户端（Windows）：`%LOCALAPPDATA%\DoubaoWork\User Data\<profile>\.doubaowork\agent_mode\workspace\.user_skills\jianying-nomember-export`
+- 豆包 App 内置工作模式（Windows）：`%LOCALAPPDATA%\Doubao\User Data\<profile>\.doubao\agent_mode\workspace\.user_skills\jianying-nomember-export`
+- 独立「豆包工作」客户端（macOS）：`~/Library/Application Support/DoubaoWork/<profile>/.doubaowork/agent_mode/workspace/.user_skills/jianying-nomember-export`
+- 豆包 App 内置工作模式（macOS）：`~/Library/Application Support/Doubao/<profile>/.doubao/agent_mode/workspace/.user_skills/jianying-nomember-export`
+
+放进去后确保 `SKILL.md` 直接位于 `jianying-nomember-export/SKILL.md`（不要多套一层文件夹），然后新建任务或重启客户端加载。
+</details>
+
 ### 触发：直接对 AI 说一句话
 
-打开剪映并打开你的工程，确认点「导出」时弹窗要会员后，直接说：
+打开剪映并打开你的工程，确认点「导出」时弹窗要会员后：
 
-- 「剪映导出提示会员/VIP 了，用 `jianying-nomember-export` 帮我把当前工程导出来。」
-- 「导出报 `kExportStatusNeedVip`，不用开会员，帮我在 Windows / Mac 上导出高清成片。」
-- 「导成 1920×1080 横屏 MP4，顺便在画面留白处加上字幕。」
+- **通用话术（TRAE / WorkBuddy / Claude Code）**：
+  - 「剪映导出提示会员/VIP 了，用 `jianying-nomember-export` 帮我把当前工程导出来。」
+  - 「导成 1920×1080 横屏 MP4，顺便在画面留白处加上字幕。」
+- **豆包专属触发**：新建「**新工作任务**」，在对话框输入 **`/` 或 `@`** 后搜索 `jianying`（支持拼音/关键词匹配）并选中本技能，再输入「帮我把当前剪映工程导出成高清 MP4」（不手动选也行，描述清楚需求豆包会自动匹配）。
+- **WorkBuddy 提示**：直接点名 `用 jianying-nomember-export 技能导出当前剪映工程` 即可自动加载执行。
+
+> **国内客户端使用前提（重要）**：
+> - **豆包**：必须切换到「**豆包工作**」模式并选择「**本地电脑**」环境（普通聊天对话模式、云电脑沙箱里装技能无法直接控制你本机的剪映与屏幕）。
+> - **WorkBuddy**：任务执行环境请选择**本机电脑**（而非云端隔离工作区），并在首次执行终端脚本时允许命令运行权限。
+> - 首次运行建议在弹出的系统授权框中允许「终端 / PowerShell」控制电脑；macOS 还需提前给豆包或 WorkBuddy 授予「屏幕录制与系统录音」和「辅助功能」权限（见下方权限说明）。
 
 > **AI 会自动完成的事**：提升预览画质为「原画」→ 全屏预览强校验（绝不录到编辑器主界面）→ 同步录制屏幕与系统声音 → 自动对齐音画与去黑边 → 本地高清编码并验收音量/时长 → 恢复你的原屏幕分辨率。
 
