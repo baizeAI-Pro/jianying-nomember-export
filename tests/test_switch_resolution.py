@@ -98,7 +98,7 @@ class TestSwitchResolution(unittest.TestCase):
     def test_cli_validate_only_all_os(self):
         for name in ("windows", "macos", "linux"):
             p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "switch_resolution.py"),
-                                "--validate-only", "--simulate-os", name], capture_output=True, text=True)
+                                "--validate-only", "--simulate-os", name], capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(p.returncode, 0, p.stderr)
             d = json.loads(p.stdout.strip())
             self.assertTrue(d["validate_only"])

@@ -132,7 +132,7 @@ class TestRecordPreviewCross(unittest.TestCase):
             for os_name in ("macos", "linux", "windows"):
                 p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "record_preview_cross.py"),
                                     "--work-dir", td, "--validate-only", "--simulate-os", os_name],
-                                   capture_output=True, text=True)
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
                 self.assertEqual(p.returncode, 0, f"{os_name}: {p.stderr}")
                 d = json.loads(p.stdout.strip().splitlines()[-1])
                 self.assertTrue(d["validate_only"])

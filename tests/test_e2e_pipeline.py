@@ -22,7 +22,10 @@ from ffmpeg_path import find_ffmpeg, find_ffprobe  # noqa: E402
 
 
 def _run(cmd, check=True):
-    return subprocess.run(cmd, capture_output=True, check=check)
+    p = subprocess.run(cmd, capture_output=True)
+    if check and p.returncode != 0:
+        raise RuntimeError(f"Command failed rc={p.returncode}: {' '.join(str(c) for c in cmd)}\nstderr={p.stderr.decode('utf-8', errors='ignore')[-2000:]}\nstdout={p.stdout.decode('utf-8', errors='ignore')[-2000:]}")
+    return p
 
 
 def _decode_mono16k(path, ffmpeg):

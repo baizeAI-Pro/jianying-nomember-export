@@ -205,9 +205,12 @@ def get_display_info(os_override=None, runner=None):
                 pass
             u = ctypes.windll.user32
             return {"width": int(u.GetSystemMetrics(0)), "height": int(u.GetSystemMetrics(1)), "backend": "win32"}
-        p = run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController | Select-Object -First 1).CurrentHorizontalResolution; (Get-CimInstance Win32_VideoController | Select-Object -First 1).CurrentVerticalResolution"])
-        nums = [int(x) for x in re.findall(r"\d+", p.stdout)]
-        return {"width": nums[0] if nums else 0, "height": nums[1] if len(nums) > 1 else 0, "backend": "powershell"}
+        try:
+            p = run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController | Select-Object -First 1).CurrentHorizontalResolution; (Get-CimInstance Win32_VideoController | Select-Object -First 1).CurrentVerticalResolution"])
+            nums = [int(x) for x in re.findall(r"\d+", p.stdout or "")]
+            return {"width": nums[0] if nums else 0, "height": nums[1] if len(nums) > 1 else 0, "backend": "powershell"}
+        except OSError:
+            return {"width": 0, "height": 0, "backend": "unavailable-dry-run"}
     if os_name == "macos":
         if sys.platform == "darwin" and os_override is None:
             try:

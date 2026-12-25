@@ -164,6 +164,8 @@ def _default_run(cmd, timeout=30):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Cross-platform display resolution switch with safe fallback")
     ap.add_argument("-Action", "--action", dest="action", default="Query")
     ap.add_argument("-Width", "--width", dest="width", type=int, default=2560)

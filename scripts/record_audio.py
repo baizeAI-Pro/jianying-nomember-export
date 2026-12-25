@@ -327,6 +327,8 @@ def _run_and_emit_on_spawn(cmd, seconds, started_timeout=30):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Cross-platform system audio loopback recorder")
     ap.add_argument("--out", default="", help="输出 WAV 路径（pcm_f32le 48kHz stereo）")
     ap.add_argument("--seconds", type=float, default=75)

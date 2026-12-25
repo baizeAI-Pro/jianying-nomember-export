@@ -184,7 +184,7 @@ def _move_mouse_corner(os_name, run):
         code = ("import ctypes; P=type('P',(ctypes.Structure,),{'_fields_':[('x',ctypes.c_double),('y',ctypes.c_double)]});"
                 "cg=ctypes.CDLL('/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics');"
                 "cg.CGWarpMouseCursorPosition.argtypes=[P]; cg.CGWarpMouseCursorPosition(P(3.0,3.0))")
-        run_cmd(run, ["python3", "-c", code])
+        run_cmd(run, [sys.executable, "-c", code])
 
 
 def _terminate_proc_tree(proc):
@@ -345,7 +345,7 @@ def record_preview(work_dir, width=None, height=None, video_seconds=70, audio_se
         }
         with open(os.path.join(work_dir, "rec_meta.json"), "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
-        print(json.dumps(meta, ensure_ascii=False, indent=2))
+        _print_json_safe(meta)
         return meta
     except Exception:
         _terminate_proc_tree(aproc)
@@ -359,7 +359,17 @@ def record_preview(work_dir, width=None, height=None, video_seconds=70, audio_se
                 pass
 
 
+def _print_json_safe(obj):
+    text = json.dumps(obj, ensure_ascii=False)
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:
+        print(json.dumps(obj, ensure_ascii=True), flush=True)
+
+
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Cross-platform fullscreen preview + loopback audio recorder")
     ap.add_argument("--work-dir", required=True)
     ap.add_argument("--width", type=int, default=None)
@@ -389,7 +399,7 @@ def main():
             audio_device=args.audio_device, display=args.display,
         )
         if args.validate_only:
-            print(json.dumps(res, ensure_ascii=False))
+            _print_json_safe(res)
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)
         raise SystemExit(2)

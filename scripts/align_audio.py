@@ -10,6 +10,7 @@
 """
 import argparse
 import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -261,6 +262,8 @@ def run_self_mode(args, cst):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--clean", required=True)
     ap.add_argument("--ref", default=None, help="可选：同时间轴参考音频。不传则走无参考自修复模式（剔除注入的精确零静音块）")

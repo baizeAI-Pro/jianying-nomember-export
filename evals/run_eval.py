@@ -191,6 +191,8 @@ def eval_dimensions_3_4_5(repeat, e2e_timeout_note=""):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Cross-platform quality evaluation suite")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--repeat", type=int, default=3)
