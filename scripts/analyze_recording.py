@@ -60,24 +60,47 @@ def audio_intervals(wav):
 
 
 def audio_health(wav):
-    # 直接按 RIFF data chunk 读取原始字节做完整性检查（错位 WAV 会让 ffmpeg 解码器报 Invalid PCM packet）
+    # 按 RIFF fmt / data chunk 真实格式（float32 或 int16）做完整性检查，兼容 WASAPI / SCK / PulseAudio
     raw = open(wav, "rb").read()
     pos = 12
     size = 0
     off = 44
+    audio_fmt, channels, bits = 3, 2, 32
     while pos < len(raw) - 8:
         cid = raw[pos:pos + 4]
         sz = int.from_bytes(raw[pos + 4:pos + 8], "little")
-        if cid == b"data":
+        if cid == b"fmt " and sz >= 16 and pos + 8 + 16 <= len(raw):
+            audio_fmt = int.from_bytes(raw[pos + 8:pos + 10], "little")
+            channels = max(1, int.from_bytes(raw[pos + 10:pos + 12], "little"))
+            bits = int.from_bytes(raw[pos + 22:pos + 24], "little")
+        elif cid == b"data":
             off, size = pos + 8, min(sz, len(raw) - (pos + 8))
             break
         pos += 8 + sz + (sz % 2)
-    a = np.frombuffer(raw[off:off + (size // 4) * 4], dtype=np.float32).astype(np.float64)
-    finite = a[np.isfinite(a)]
-    bad = float(np.mean(np.abs(finite) > 2.0)) if finite.size else 0.0
-    return {"data_bytes_mod8": int(size % 8), "nan_count": int(np.isnan(a).sum()),
-            "max_abs": round(float(np.max(np.abs(finite))) if finite.size else 0.0, 4),
-            "fraction_abs_gt2": round(bad, 4), "healthy": size % 8 == 0 and int(np.isnan(a).sum()) == 0 and bad < 0.001}
+    frame_bytes = max(1, channels * (bits // 8))
+    frame_aligned = size % frame_bytes == 0
+    if audio_fmt == 3 and bits == 32:
+        usable = (size // 4) * 4
+        a = np.frombuffer(raw[off:off + usable], dtype=np.float32).astype(np.float64)
+        nan_count = int(np.isnan(a).sum())
+        finite = a[np.isfinite(a)]
+        max_abs = float(np.max(np.abs(finite))) if finite.size else 0.0
+        bad = float(np.mean(np.abs(finite) > 2.0)) if finite.size else 0.0
+        healthy = frame_aligned and nan_count == 0 and bad < 0.001 and size > 1000
+    elif audio_fmt == 1 and bits == 16:
+        usable = (size // 2) * 2
+        a = np.frombuffer(raw[off:off + usable], dtype=np.int16).astype(np.float64) / 32768.0
+        nan_count = 0
+        max_abs = float(np.max(np.abs(a))) if a.size else 0.0
+        bad = 0.0
+        healthy = frame_aligned and size > 1000
+    else:
+        a = np.zeros(1, dtype=np.float64)
+        nan_count, max_abs, bad = 0, 0.0, 0.0
+        healthy = False
+    return {"audio_format": audio_fmt, "bits_per_sample": bits, "channels": channels,
+            "frame_bytes": frame_bytes, "data_bytes_mod8": int(size % frame_bytes), "nan_count": nan_count,
+            "max_abs": round(max_abs, 4), "fraction_abs_gt2": round(bad, 4), "healthy": healthy}
 
 
 def detect_bbox(video, workdir, t_probe=10.0, min_side=200):

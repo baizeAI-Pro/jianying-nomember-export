@@ -31,8 +31,47 @@ def pick_font(candidates):
     return None
 
 
-FONT_B = pick_font([r"C:\Windows\Fonts\msyhbd.ttc", r"C:\Windows\Fonts\simhei.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"])
-FONT_R = pick_font([r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simsun.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"])
+FONT_B_CANDIDATES = [
+    # Windows 中文字体
+    r"C:\Windows\Fonts\msyhbd.ttc", r"C:\Windows\Fonts\simhei.ttf",
+    # macOS 中文字体（苹方 / 华文黑体 / 冬青黑体）
+    "/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/STHeiti Medium.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    # Linux 中文字体（Noto Sans CJK / 文泉驿正黑）
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Bold.otf",
+    "/usr/share/fonts/truetype/noto-cjk/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    # 拉丁兜底（不含中文，仅在前述中文字体全缺失时兜底）
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+FONT_R_CANDIDATES = [
+    r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simsun.ttc",
+    "/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/STHeiti Light.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf",
+    "/usr/share/fonts/truetype/noto-cjk/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+]
+
+
+def _font_via_fc(lang="zh-cn"):
+    try:
+        p = subprocess.run(["fc-match", "-f", "%{file}", f"sans:lang={lang}"], capture_output=True, text=True, timeout=10)
+        path = p.stdout.strip()
+        if p.returncode == 0 and path and os.path.exists(path):
+            return path
+    except Exception:
+        pass
+    return None
+
+
+FONT_B = pick_font(FONT_B_CANDIDATES) or _font_via_fc("zh-cn")
+FONT_R = pick_font(FONT_R_CANDIDATES) or _font_via_fc("zh-cn")
 
 
 def draw_spaced(draw, cx, y, text, font, fill, spacing=3):
@@ -81,7 +120,7 @@ def render_capsule(cap, W, H, font_path, tag_font_path, chh=136):
 
 def auto_place_yc(caps, video, video_ss, crop, W, H, ranges):
     # 用连续解码 2fps 低分辨率帧评估候选位置的梯度密度（越低越干净）
-    cw, ch, cx, cy = [int(v) for v in crop.split(":")]
+    cw, ch, cx, cy = [int(v) for v in crop.removeprefix("crop=").split(":")]
     sw, sh = W // 4, H // 4
     raw = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-ss", str(video_ss), "-t",
                           str(max(c["end"] for c in caps) + 1), "-i", video, "-vf",
@@ -132,14 +171,18 @@ def main():
     ap.add_argument("--preset", default="faster", help="默认 faster 兼顾速度与画质（crf16 下与 medium 几乎无差）；追求极限压缩率可传 medium/slow")
     ap.add_argument("--level", default="5.0")
     ap.add_argument("--font", default=FONT_B)
-    ap.add_argument("--tag-font", default=FONT_B)
+    ap.add_argument("--tag-font", default=None)
     ap.add_argument("--ffmpeg", default=None)
     args = ap.parse_args()
     global FFMPEG
     FFMPEG = find_ffmpeg(args.ffmpeg)
+    if not args.tag_font:
+        args.tag_font = args.font
     caps = []
     with tempfile.TemporaryDirectory() as td:
         if args.captions:
+            if not args.font or not os.path.exists(args.font):
+                raise SystemExit("No usable CJK font found automatically. Install fonts-noto-cjk (Linux) or pass --font /path/to/CJK-Bold.ttf")
             caps = json.load(open(args.captions, encoding="utf-8"))
             ranges = [c["ranges"] for c in caps if "ranges" in c]
             if args.auto_place or any(c.get("yc") is None for c in caps):
@@ -155,7 +198,7 @@ def main():
             render_capsule(cap, args.out_w, args.out_h, args.font, args.tag_font).save(png)
             cmd += ["-loop", "1", "-framerate", "30", "-t", f"{dur:.3f}", "-i", png]
 
-        cw, ch, cx, cy = [int(v) for v in args.crop.split(":")]
+        cw, ch, cx, cy = [int(v) for v in args.crop.removeprefix("crop=").split(":")]
         fc = [f"[0:v]crop={cw}:{ch}:{cx}:{cy},scale={args.out_w}:{args.out_h}:flags=lanczos+accurate_rnd+full_chroma_int,"
               "unsharp=5:5:0.75:5:5:0.0,fps=30,setsar=1,format=rgba[b0]"]
         prev = "b0"

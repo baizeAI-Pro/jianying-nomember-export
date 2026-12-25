@@ -1,0 +1,114 @@
+name: Cross-Platform CI & Quality Eval
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-eval:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-latest (x64)
+            platform_id: windows
+          - os: macos-latest
+            label: macos-latest (Apple Silicon arm64)
+            platform_id: macos
+          - os: ubuntu-latest
+            label: ubuntu-latest (x64 Linux)
+            platform_id: linux
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ensure FFmpeg (Ubuntu)
+        if: matrix.platform_id == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg pulseaudio-utils pulseaudio xvfb openbox wmctrl xdotool x11-utils fonts-noto-cjk fonts-dejavu-core
+          ffmpeg -hide_banner -devices 2>&1 | grep -E "x11grab|pulse" || true
+
+      - name: Ensure FFmpeg (macOS)
+        if: matrix.platform_id == 'macos'
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then brew install ffmpeg; fi
+          which ffmpeg && ffmpeg -version | head -n 1
+
+      - name: Ensure FFmpeg (Windows)
+        if: matrix.platform_id == 'windows'
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then choco install ffmpeg -y --no-progress; fi
+          ffmpeg -version | head -n 1
+
+      - name: Compile macOS ScreenCaptureKit Swift helper (real macOS toolchain)
+        if: matrix.platform_id == 'macos'
+        shell: bash
+        run: |
+          swiftc --version
+          mkdir -p "$RUNNER_TEMP/sck_build"
+          swiftc -O scripts/macos_sck_audio.swift -o "$RUNNER_TEMP/sck_build/sck_audio"
+          test -x "$RUNNER_TEMP/sck_build/sck_audio" && echo "Swift SCK audio helper compiled cleanly."
+
+      - name: Unit tests + real FFmpeg E2E test
+        shell: bash
+        run: python -m unittest discover -s tests -v
+
+      - name: Real Linux desktop stack capture smoke test (Xvfb + Openbox + PulseAudio)
+        if: matrix.platform_id == 'linux'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+          XVFB_PID=$!
+          sleep 2
+          openbox >/tmp/openbox.log 2>&1 &
+          OB_PID=$!
+          pulseaudio --start --exit-idle-time=-1 || (pulseaudio -D --exit-idle-time=-1 --log-target=stderr)
+          sleep 2
+          trap 'kill $XVFB_PID $OB_PID 2>/dev/null || true; pulseaudio --kill 2>/dev/null || true' EXIT
+          python tests/linux_desktop_smoke.py
+
+      - name: Run quality evaluation suite (3 repeat E2E runs)
+        shell: bash
+        run: |
+          python evals/run_eval.py --out-dir "eval-results/${{ matrix.platform_id }}" --repeat 3
+          {
+            echo ""
+            echo "---"
+            echo ""
+            cat "eval-results/${{ matrix.platform_id }}/eval_report.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report-${{ matrix.platform_id }}
+          path: eval-results/
+          if-no-files-found: warn
+          retention-days: 14
