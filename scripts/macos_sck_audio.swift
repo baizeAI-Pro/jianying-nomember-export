@@ -78,7 +78,7 @@ final class SCKAudioRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard type == .audio, sampleBuffer.isValid, CMSampleBufferIsReady(sampleBuffer) else { return }
+        guard type == .audio, sampleBuffer.isValid else { return }
         guard let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else { return }
         let totalLen = CMBlockBufferGetDataLength(blockBuffer)
         guard totalLen > 0 else { return }
